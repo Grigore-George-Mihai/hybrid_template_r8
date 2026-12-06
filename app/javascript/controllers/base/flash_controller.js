@@ -1,19 +1,18 @@
 import ApplicationController from "controllers/application_controller"
 
+// A toast (shared/_toast): removes itself after a few seconds or on its close button.
 export default class extends ApplicationController {
-  static values = { duration: { type: Number, default: 3000 } }
+  #timer = null
 
   connect() {
-    this.element.classList.add("transition-opacity", "duration-200")
-    this.timeout = setTimeout(() => this.close(), this.durationValue)
+    this.#timer = setTimeout(() => this.close(), 1500)
   }
 
   disconnect() {
-    clearTimeout(this.timeout)
+    clearTimeout(this.#timer)
   }
 
   close() {
-    this.element.classList.add("opacity-0")
-    this.element.addEventListener("transitionend", () => this.element.remove(), { once: true })
+    this.element.remove()
   }
 }

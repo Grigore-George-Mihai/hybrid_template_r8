@@ -1,53 +1,33 @@
 # frozen_string_literal: true
 
+# Turns the errors a request can hit into a message the user sees: a toast for Turbo submissions, a
+# redirect with an alert for HTML, JSON for JSON.
 module ErrorHandler
   extend ActiveSupport::Concern
 
   included do
-    # ActiveRecord errors
-    rescue_from ActiveRecord::RecordNotFound do |_exception|
-      error!({ errors: { status: I18n.t("errors.not_found") } }, 404)
+    rescue_from ActiveRecord::RecordNotFound do |e|
+      respond_with_error(ErrorMessages.not_found(e), :not_found)
     end
 
-    rescue_from ActiveRecord::RecordInvalid do |exception|
-      error!(
-        {
-          errors: {
-            status: I18n.t("errors.unprocessable_entity"),
-            code: 422,
-            details: exception.record.errors.as_json(full_messages: true)
-          }
-        },
-        422
-      )
+    rescue_from ActiveRecord::RecordInvalid do |e|
+      respond_with_error(e.message, :unprocessable_content)
     end
 
-    # Grape Validation errors
-    rescue_from Grape::Exceptions::ValidationErrors do |exception|
-      error!({ errors: { status: I18n.t("errors.bad_request"), code: 400, message: exception.message } }, 400)
+    rescue_from ActionController::ParameterMissing do |e|
+      respond_with_error(e.message, :unprocessable_content)
     end
+  end
 
-    # JWT-specific errors from devise-jwt or plain JWT. JWT::VerificationError and devise-jwt's
-    # Warden::JWTAuth::Errors (NilUser, RevokedToken, WrongScope) subclass JWT::DecodeError,
-    # so the decode handler covers them.
-    rescue_from JWT::ExpiredSignature do |_e|
-      error!({ errors: { status: "Unauthorized", message: "Token has expired" } }, 401)
-    end
+  private
 
-    rescue_from JWT::DecodeError do |_e|
-      error!({ errors: { status: "Unauthorized", message: "Invalid token" } }, 401)
-    end
-
-    # Let Grape's own exceptions bubble up so routing/method-not-allowed/etc. keep
-    # their intended status codes instead of becoming opaque 500s.
-    rescue_from Grape::Exceptions::Base do |e|
-      error!({ errors: { status: e.message } }, e.status || 500)
-    end
-
-    # Catch-all for unexpected errors — message is logged, never returned to the client
-    rescue_from StandardError do |e|
-      Rails.error.report(e, handled: true, source: "api")
-      error!({ errors: { status: "Internal Server Error" } }, 500)
+  # Turbo submissions get the error as a toast in place: a redirect would be followed inside a <turbo-frame>, whose
+  # frame layout has no #toasts, so the flash would be dropped there and leak onto the next full page instead.
+  def respond_with_error(message, status)
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: toast_stream(message: message, type: :error), status: status }
+      format.json { render json: { errors: message }, status: status }
+      format.html { redirect_back_or_to root_path, alert: message, status: :see_other }
     end
   end
 end

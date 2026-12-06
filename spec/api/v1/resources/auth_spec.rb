@@ -43,9 +43,9 @@ RSpec.describe "Auth API", type: :request do
 
     it "rejects a token that was revoked by logging out" do
       headers = authenticate_request(valid_user)
-      delete("/api/v1/auth/logout", headers:)
+      delete("/api/v1/auth/logout", headers: headers)
 
-      delete("/api/v1/auth/logout", headers:)
+      delete("/api/v1/auth/logout", headers: headers)
       expect(response).to have_http_status(:unauthorized)
     end
 

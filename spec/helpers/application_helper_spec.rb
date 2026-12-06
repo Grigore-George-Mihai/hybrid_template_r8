@@ -52,6 +52,16 @@ RSpec.describe ApplicationHelper, type: :helper do
     it "lists the mounted admin tools" do
       expect(helper.admin_tool_links).to include("Sidekiq" => "/sidekiq", "PgHero" => "/pghero")
     end
+
+    it "adds the development-only Mailbox and API docs" do
+      allow(Rails.env).to receive(:development?).and_return(true)
+
+      expect(helper.admin_tool_links).to include("Mailbox" => "/letter_opener", "API docs" => "/swagger")
+    end
+
+    it "leaves the development-only tools out elsewhere" do
+      expect(helper.admin_tool_links.keys).not_to include("Mailbox", "API docs")
+    end
   end
 
   describe "#nav_menus" do

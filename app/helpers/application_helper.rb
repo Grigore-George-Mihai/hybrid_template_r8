@@ -54,6 +54,6 @@ module ApplicationHelper
   # Mounted admin tools for the header's Admin menus (desktop + mobile), as label => path. They open in a new tab.
   def admin_tool_links
     links = { "Sidekiq" => "/sidekiq", "PgHero" => "/pghero" }
-    Rails.env.development? ? links.merge("Mailbox" => "/letter_opener") : links
+    Rails.env.development? ? links.merge("Mailbox" => "/letter_opener", "API docs" => "/swagger") : links
   end
 end

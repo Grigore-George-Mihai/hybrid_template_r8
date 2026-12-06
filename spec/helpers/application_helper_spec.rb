@@ -11,9 +11,6 @@ RSpec.describe ApplicationHelper, type: :helper do
       error: "bg-red-100",
       warning: "bg-yellow-100",
       info: "bg-blue-100",
-      primary: "bg-indigo-100",
-      secondary: "bg-gray-100",
-      danger: "bg-red-100",
       unknown: "bg-gray-100"
     }.each do |flash_type, expected_prefix|
       it "returns a class string starting with '#{expected_prefix}' for :#{flash_type}" do
@@ -22,17 +19,44 @@ RSpec.describe ApplicationHelper, type: :helper do
     end
   end
 
-  describe "#flash_duration_for" do
-    before { allow(Rails.configuration.x).to receive(:flash_duration).and_return(nil) }
+  describe "#badge" do
+    it "renders a small pill with the given colour" do
+      classes = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800"
 
-    it "keeps problem flashes up longer" do
-      expect(helper.flash_duration_for("alert")).to eq(6000)
-      expect(helper.flash_duration_for(:notice)).to eq(3000)
+      expect(helper.badge("Gold", color: "bg-amber-100 text-amber-800")).to eq %(<span class="#{classes}">Gold</span>)
     end
 
-    it "uses config.x.flash_duration when set" do
-      allow(Rails.configuration.x).to receive(:flash_duration).and_return(60_000)
-      expect(helper.flash_duration_for(:notice)).to eq(60_000)
+    it "renders a larger pill with size: :lg" do
+      expect(helper.badge("Gold", color: "bg-amber-100", size: :lg)).to include("px-3 py-1 text-sm font-semibold")
+    end
+  end
+
+  describe "#nav_link" do
+    before { allow(helper).to receive(:controller_name).and_return("home") }
+
+    it "highlights the link when the current controller is one of its controllers" do
+      link = helper.nav_link("Home", "/", controller: %i[home dashboards])
+
+      expect(link).to include('href="/"', "bg-gray-100 dark:bg-white/15 text-gray-900")
+    end
+
+    it "leaves other links plain, as dropdown rows with variant: :menu" do
+      link = helper.nav_link("Profile", "/users/edit", controller: :registrations, variant: :menu)
+
+      expect(link).to include("block rounded-lg px-3 py-2", "hover:bg-gray-100")
+      expect(link).not_to include("dark:bg-white/15")
+    end
+  end
+
+  describe "#admin_tool_links" do
+    it "lists the mounted admin tools" do
+      expect(helper.admin_tool_links).to include("Sidekiq" => "/sidekiq", "PgHero" => "/pghero")
+    end
+  end
+
+  describe "#nav_menus" do
+    it "starts empty, for the app to fill" do
+      expect(helper.nav_menus).to eq({})
     end
   end
 end

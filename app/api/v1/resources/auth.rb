@@ -19,7 +19,7 @@ module V1
 
             error!("Token generation failed", 500) unless token
 
-            present :auth, { token:, user: }, with: V1::Entities::AuthEntity
+            present :auth, { token: token, user: user }, with: V1::Entities::AuthEntity
           else
             error!("Unauthorized", 401)
           end
@@ -45,7 +45,7 @@ module V1
           if user.save
             env["warden"].set_user(user, store: false)
             token = request.env["warden-jwt_auth.token"]
-            present :auth, { token:, user: }, with: V1::Entities::AuthEntity
+            present :auth, { token: token, user: user }, with: V1::Entities::AuthEntity
           else
             error!(user.errors.full_messages, 422)
           end

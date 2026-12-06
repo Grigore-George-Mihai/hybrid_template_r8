@@ -15,7 +15,7 @@ class ApiRoot < Grape::API
     end
   end
 
-  include ErrorHandler
+  include ApiErrorHandler
 
   use SkipSession
 

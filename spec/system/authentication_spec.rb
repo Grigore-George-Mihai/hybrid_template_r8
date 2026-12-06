@@ -2,20 +2,20 @@
 
 require "rails_helper"
 
-RSpec.describe "Authentication", type: :system do
+RSpec.describe "Authentication", :js, type: :system do
   let(:user) { create(:user) }
 
   def sign_in_with_form(user)
     visit new_user_session_path
     fill_in "Email", with: user.email
     fill_in "Password", with: user.password
-    click_button "Log in"
+    click_button "Sign In"
   end
 
   it "loads JavaScript on a visitor's first page (CSP nonce present)" do
     visit new_user_session_path
 
-    expect(page).to have_button("Log in")
+    expect(page).to have_button("Sign In")
     expect(page.evaluate_script("typeof window.Turbo")).to eq("object")
   end
 
@@ -28,14 +28,14 @@ RSpec.describe "Authentication", type: :system do
     expect(page).to have_no_css("[role=alert]")
   end
 
-  # Clicking (not just finding) fails if the flash sits on top of the menu
-  # (test.rb keeps flashes up via config.x.flash_duration, so it is still showing).
+  # Clicking (not just finding) fails if the flash sits on top of the menu.
+  # Logout uses data-turbo-method: :delete, so this also only passes when Turbo is running.
   it "signs out from the account menu while a flash message is showing" do
     sign_in_with_form(user)
     expect(page).to have_css("[role=alert]")
 
     find("summary", text: "Account").click
-    click_button "Log out"
+    click_link "Sign out"
     expect(page).to have_current_path(new_user_session_path)
   end
 end

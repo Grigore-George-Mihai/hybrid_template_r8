@@ -16,7 +16,7 @@ module HelpersConfig
   end
 
   def register_user(params)
-    post("/api/v1/auth/register", params:)
+    post("/api/v1/auth/register", params: params)
     response_body
   end
 end
